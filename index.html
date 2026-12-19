@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14141a">
+<title>Dla Tomka</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:#14141a;color:#f2f2f5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+  .box{width:100%;max-width:480px;margin:auto}
+  h1{font-size:28px;text-align:center;margin:0 0 24px}
+  input{width:100%;font-size:18px;padding:16px;border-radius:14px;border:2px solid #2c2c38;background:#1d1d27;color:#fff;outline:none}
+  input:focus{border-color:#7c6cff}
+  button{font:inherit;cursor:pointer}
+  .go{width:100%;margin-top:12px;padding:16px;font-size:18px;font-weight:600;border:0;border-radius:14px;background:#7c6cff;color:#fff}
+  .err{color:#ff7b7b;text-align:center;min-height:24px;margin-top:12px}
+  #app{display:none}
+  .song{display:flex;align-items:center;gap:14px;width:100%;padding:16px;margin:0 0 10px;border:0;border-radius:14px;background:#1d1d27;color:#fff;text-align:left;font-size:17px;min-height:64px}
+  .song.on{background:#33298f}
+  .song .ic{font-size:22px;width:28px;text-align:center}
+  audio{width:100%;margin-top:16px;position:sticky;bottom:12px}
+</style>
+</head>
+<body>
+<div class="box" id="login">
+  <h1>🎵 Dla Tomka</h1>
+  <p id="zag" style="white-space:pre-line;text-align:center;color:#c9c9d6;line-height:1.5;margin:0 0 20px"></p>
+  <input id="pw" type="password" placeholder="Wpisz hasło" autocomplete="off" autocapitalize="off">
+  <button class="go" id="ok">Wejdź</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div class="box" id="app">
+  <h1>🎵 Piosenki</h1>
+  <div id="list"></div>
+  <audio id="player" controls preload="none"></audio>
+</div>
+
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const player=$("player");
+$("zag").textContent=ZAGADKA;
+
+function wejdz(){
+  if($("pw").value.trim()===HASLO){
+    sessionStorage.setItem("ok","1");
+    pokaz();
+  }else{
+    $("err").textContent="Złe hasło";
+    $("pw").select();
+  }
+}
+function pokaz(){
+  $("login").style.display="none";
+  $("app").style.display="block";
+  const list=$("list");
+  PIOSENKI.forEach((p,i)=>{
+    const b=document.createElement("button");
+    b.className="song";
+    b.innerHTML='<span class="ic">▶</span><span></span>';
+    b.lastChild.textContent=p.tytul;
+    b.onclick=()=>graj(i);
+    list.appendChild(b);
+  });
+}
+function graj(i){
+  const btns=document.querySelectorAll(".song");
+  if(player.dataset.i==i && !player.paused){player.pause();return;}
+  if(player.dataset.i!=i){player.src=encodeURI(PIOSENKI[i].plik);player.dataset.i=i;}
+  player.play();
+}
+player.addEventListener("play",odswiez);
+player.addEventListener("pause",odswiez);
+player.addEventListener("ended",()=>{
+  const n=+player.dataset.i+1;
+  if(n<PIOSENKI.length)graj(n);else odswiez();
+});
+function odswiez(){
+  document.querySelectorAll(".song").forEach((b,i)=>{
+    const on=player.dataset.i==i;
+    b.classList.toggle("on",on);
+    b.firstChild.textContent=(on&&!player.paused)?"⏸":"▶";
+  });
+}
+$("ok").onclick=wejdz;
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")wejdz();});
+if(sessionStorage.getItem("ok"))pokaz();
+</script>
+</body>
+</html>
